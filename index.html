@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>AE Tracker — Automotive Ethernet Learning</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#050a12;--s:#0c1322;--s2:#111d33;--s3:#162240;--b:#1a2744;--b2:#243558;--t:#b8c9de;--td:#5d7494;--w:#e8f0fa;--g:#00e09e;--bl:#3b9eff;--p:#8b6cff;--o:#ff8c38;--r:#ff5c7a;--y:#ffc94d;--tl:#00c8a0}
+body{background:var(--bg);color:var(--t);font-family:-apple-system,system-ui,sans-serif;line-height:1.6;min-height:100vh;min-height:100dvh;overflow-x:hidden;font-size:14px}
+a{color:var(--bl);text-decoration:none}
+
+/* Install banner */
+.install-banner{position:fixed;bottom:0;left:0;right:0;background:var(--s2);border-top:1px solid var(--b2);padding:12px 16px;z-index:200;display:none;align-items:center;gap:10px}
+.install-banner.show{display:flex}
+.install-banner p{flex:1;font-size:13px;color:var(--t)}
+.install-banner button{font-family:monospace;font-size:12px;padding:8px 16px;border-radius:6px;border:none;cursor:pointer}
+.ib-install{background:var(--g);color:#050a12;font-weight:700}
+.ib-close{background:var(--s3);color:var(--td)}
+
+/* Header */
+.hdr{padding:16px 16px 12px;position:sticky;top:0;z-index:100;background:rgba(5,10,18,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--b)}
+.hdr h1{font-family:monospace;font-size:18px;font-weight:700;color:var(--w)}
+.hdr h1 span{color:var(--g)}
+.hdr-sub{font-family:monospace;font-size:11px;color:var(--td);margin-top:2px}
+
+/* Tabs */
+.tabs{display:flex;overflow-x:auto;gap:0;background:var(--s);border-bottom:1px solid var(--b);position:sticky;top:56px;z-index:99;-webkit-overflow-scrolling:touch}
+.tab{font-family:monospace;font-size:11px;padding:10px 14px;color:var(--td);border:none;background:none;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;flex-shrink:0}
+.tab.on{border-bottom-color:var(--g);color:var(--g)}
+.tab .pct{font-size:9px;opacity:.7;margin-left:3px}
+
+/* Dashboard */
+.dash{padding:16px;background:var(--s);border-bottom:1px solid var(--b)}
+.dash-overall{margin-bottom:16px}
+.dash-bar-outer{background:var(--s2);border-radius:6px;height:8px;overflow:hidden;margin-top:6px}
+.dash-bar-inner{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--g),var(--bl));transition:width .4s}
+.dash-stats{display:flex;justify-content:space-between;font-family:monospace;font-size:11px;color:var(--td)}
+.dash-stats strong{color:var(--w)}
+.dash-months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.dm{background:var(--s2);border:1px solid var(--b);border-radius:8px;padding:10px;cursor:pointer}
+.dm.complete{border-color:rgba(0,224,158,.3);background:rgba(0,224,158,.04)}
+.dm-label{font-family:monospace;font-size:9px;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
+.dm-pct{font-family:monospace;font-size:18px;font-weight:700;color:var(--w)}
+.dm-count{font-family:monospace;font-size:9px;color:var(--td)}
+.dm-bar{background:var(--b);height:3px;border-radius:2px;margin-top:6px;overflow:hidden}
+.dm-bar div{height:100%;border-radius:2px;transition:width .3s}
+
+/* Steps */
+.month-wrap{padding:12px 12px 80px}
+.week-label{font-family:monospace;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--td);padding:10px 0 6px;border-bottom:1px solid var(--b);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.week-label .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+
+.step{background:var(--s);border:1px solid var(--b);border-radius:8px;margin-bottom:8px;overflow:hidden}
+.step.done{border-color:rgba(0,224,158,.2)}
+.step-head{display:flex;align-items:center;gap:8px;padding:12px 12px;cursor:pointer}
+.step-cb{width:24px;height:24px;border-radius:5px;border:2px solid var(--b2);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;color:var(--g);padding:0;-webkit-appearance:none;appearance:none}
+.step-cb.checked{border-color:var(--g);background:rgba(0,224,158,.12)}
+.step-id{font-family:monospace;font-size:9px;font-weight:700;padding:2px 5px;border-radius:3px;background:var(--s2);color:var(--td);flex-shrink:0}
+.step-name{font-family:monospace;font-size:12px;font-weight:600;color:var(--w);flex:1;line-height:1.4}
+.step-name.strike{text-decoration:line-through;color:var(--td)}
+.step-time{font-family:monospace;font-size:9px;color:var(--td);flex-shrink:0}
+.step-chev{color:var(--td);font-size:10px;flex-shrink:0;transition:transform .2s}
+.step.open .step-chev{transform:rotate(90deg)}
+
+.step-body{display:none;padding:0 12px 14px;border-top:1px solid var(--b)}
+.step.open .step-body{display:block}
+
+/* Date row */
+.date-row{display:flex;gap:10px;margin:10px 0;flex-wrap:wrap;align-items:center}
+.date-row label{font-family:monospace;font-size:10px;color:var(--td);display:flex;align-items:center;gap:4px}
+.date-row input[type=date]{background:var(--s2);border:1px solid var(--b);border-radius:4px;color:var(--w);font-family:monospace;font-size:11px;padding:4px 6px}
+.days-badge{font-family:monospace;font-size:10px;color:var(--g);background:rgba(0,224,158,.08);padding:2px 8px;border-radius:10px}
+
+/* Meta boxes */
+.mbox{padding:10px 12px;border-radius:6px;font-family:monospace;font-size:11px;line-height:1.65;margin:6px 0}
+.mbox-label{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;display:block;margin-bottom:3px}
+.mbox-purpose{background:rgba(59,158,255,.05);border:1px solid rgba(59,158,255,.12)}
+.mbox-purpose .mbox-label{color:var(--bl)}
+.mbox-clear{background:rgba(0,224,158,.05);border:1px solid rgba(0,224,158,.12)}
+.mbox-clear .mbox-label{color:var(--g)}
+.mbox-focus{background:rgba(255,140,56,.05);border:1px solid rgba(255,140,56,.12)}
+.mbox-focus .mbox-label{color:var(--o)}
+.mbox ul{margin:0;padding-left:14px}
+.mbox li{font-size:11px;line-height:1.55;margin-bottom:1px}
+
+/* Resources */
+.res{display:flex;align-items:flex-start;gap:5px;padding:3px 0;flex-wrap:wrap}
+.res-tag{font-family:monospace;font-size:8px;padding:1px 5px;border-radius:2px;text-transform:uppercase;letter-spacing:.4px;font-weight:600;flex-shrink:0}
+.rt-watch{background:rgba(59,158,255,.12);color:var(--bl)}
+.rt-read{background:rgba(139,108,255,.12);color:var(--p)}
+.rt-do{background:rgba(0,224,158,.12);color:var(--g)}
+.rt-free{background:rgba(0,224,158,.08);color:var(--g)}
+.rt-paid{background:rgba(255,140,56,.08);color:var(--o)}
+.res-name{font-family:monospace;font-size:11px;line-height:1.4}
+
+/* Notes */
+.notes-area{width:100%;min-height:60px;background:var(--s2);border:1px solid var(--b);border-radius:6px;color:var(--t);font-family:monospace;font-size:11px;padding:8px 10px;resize:vertical;line-height:1.5;margin-top:4px}
+.notes-label{font-family:monospace;font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--td);margin-top:10px;display:block}
+
+/* Reset btn */
+.reset-btn{background:none;border:1px solid rgba(255,92,122,.25);color:var(--r);font-family:monospace;font-size:10px;padding:4px 10px;border-radius:4px;cursor:pointer;margin-top:12px}
+
+/* Export */
+.export-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.export-btn{background:var(--s2);border:1px solid var(--b);color:var(--bl);font-family:monospace;font-size:10px;padding:4px 10px;border-radius:4px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="install-banner" id="installBanner">
+  <p>📱 Install as app for offline access</p>
+  <button class="ib-install" id="installBtn">Install</button>
+  <button class="ib-close" onclick="document.getElementById('installBanner').classList.remove('show')">Later</button>
+</div>
+
+<div class="hdr">
+  <h1>Automotive <span>Ethernet</span> Tracker</h1>
+  <div class="hdr-sub" id="hdrSub">Loading...</div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div id="dashContainer"></div>
+<div id="content"></div>
+
+<script>
+// ═══════ BULLETPROOF STORAGE ═══════
+var KEY="ae-roadmap-v3";
+
+// Simple base64 for URL (no unescape/escape which break on some browsers)
+function toB64(str){try{return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g,function(_,p){return String.fromCharCode(parseInt(p,16))}))}catch(e){return ''}}
+function fromB64(b){try{return decodeURIComponent(Array.from(atob(b),function(c){return '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)}).join(''))}catch(e){return ''}}
+
+function compress(obj){
+  try{
+    var slim={};
+    for(var k in obj){
+      var v=obj[k];
+      if(k==="_start"){slim._s=v;continue}
+      if(!v||typeof v!=='object')continue;
+      if(v.done||v.start||v.end||v.notes){
+        var entry={};
+        if(v.done)entry.d=1;
+        if(v.start)entry.s=v.start;
+        if(v.end)entry.e=v.end;
+        if(v.notes)entry.n=v.notes;
+        slim[k]=entry;
+      }
+    }
+    return toB64(JSON.stringify(slim));
+  }catch(e){return ''}
+}
+
+function decompress(str){
+  try{
+    var json=fromB64(str);
+    if(!json)return null;
+    var slim=JSON.parse(json);
+    var obj={};
+    obj._start=slim._s||'';
+    for(var k in slim){
+      if(k==="_s")continue;
+      var v=slim[k];
+      obj[k]={done:!!v.d,start:v.s||'',end:v.e||'',notes:v.n||''};
+    }
+    return obj;
+  }catch(e){return null}
+}
+
+function loadFromHash(){
+  try{
+    var h=window.location.hash;
+    if(h&&h.length>3)return decompress(h.substring(1));
+  }catch(e){}
+  return null;
+}
+
+function saveToHash(d){
+  try{
+    var encoded=compress(d);
+    if(encoded&&encoded.length>0){
+      // Use location.hash directly — safer than history.replaceState on file://
+      window.location.hash=encoded;
+    }
+  }catch(e){/* silently fail — localStorage is primary */}
+}
+
+function load(){
+  var fromHash=null;
+  var fromLS=null;
+  try{fromHash=loadFromHash()}catch(e){}
+  try{var raw=localStorage.getItem(KEY);if(raw)fromLS=JSON.parse(raw)}catch(e){}
+  if(fromHash&&fromLS){
+    var hDone=0,lDone=0;
+    try{for(var k in fromHash){if(fromHash[k]&&fromHash[k].done)hDone++}}catch(e){}
+    try{for(var k in fromLS){if(fromLS[k]&&fromLS[k].done)lDone++}}catch(e){}
+    return hDone>=lDone?fromHash:fromLS;
+  }
+  return fromHash||fromLS||null;
+}
+
+function save(d){
+  try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}
+  // Don't auto-save to hash on every change (causes scroll jumps on mobile)
+  // User presses "Save Bookmark" manually
+}
+
+try {
+// ═══════════ ROADMAP DATA ═══════════
+const R=[
+{month:1,title:"Networking Foundations",color:"#3b9eff",weeks:[
+{label:"Week 1 — OSI & Ethernet Basics",steps:[
+{id:"1.1",title:"OSI Model — Connect to CAN/LIN",time:"~3h",purpose:"The OSI model is the mental framework for ALL networking. Every spec and tool references OSI layers. Without this, Months 2-6 won't make sense.",clear:["Name all 7 OSI layers from memory","Map OSI to 4-layer TCP/IP model","Explain why CAN uses only L1+L2 but Ethernet needs L1-L7","Know PDU names: Data→Segment→Packet→Frame→Bits","Understand encapsulation: each layer wraps a header"],focus:["Practical Networking YouTube Ep 1-7: watch completely (~2.5h)","Draw OSI model on paper with CAN/LIN equivalents","TechTerms 'OSI Explained' (10 min): quick recap"],resources:[{t:"watch",f:1,n:"Practical Networking — Fundamentals playlist (Ep 1-7)",u:"https://www.youtube.com/playlist?list=PLIFyRwBY_4bRLmKfP1KnZA6rZbRHtxmXi"},{t:"watch",f:1,n:"TechTerms — OSI Explained (10 min)",u:"https://www.youtube.com/watch?v=vv4y_uOneC0"}]},
+{id:"1.2",title:"Ethernet Frame Structure",time:"~3h",purpose:"The Ethernet frame is the L2 container for ALL automotive data — SOME/IP, DoIP, AVB. Recognize every field like you read CAN frames.",clear:["Draw complete frame: Preamble→SFD→DstMAC→SrcMAC→EtherType→Payload→FCS","Key EtherTypes: 0x0800=IPv4, 0x86DD=IPv6, 0x8100=VLAN, 0x88F7=PTP","MAC: 48-bit, unicast vs multicast vs broadcast","Min 64B, max 1518B (1522 with VLAN)","How switches learn MAC + forward by destination"],focus:["practicalnetworking.net 'How Packets Travel': read all 7 parts","Wireshark: capture home traffic, find Ethernet II headers","Filter: eth.type == 0x0800 for IPv4 packets"],resources:[{t:"read",f:1,n:"practicalnetworking.net — How Packets Travel",u:"https://www.practicalnetworking.net/series/packet-traveling/packet-traveling/"}]},
+{id:"1.3",title:"Wireshark Deep Dive",time:"~2h",purpose:"Wireshark is the #1 automotive Ethernet analysis tool. Replaces PEAK for CAN. Every lab in this roadmap uses it.",clear:["Start/stop capture on any interface","Capture filter vs display filter","Filter by IP, MAC, port, protocol","Follow TCP stream, Protocol Hierarchy, Conversations"],focus:["YouTube: Chris Greer 'Wireshark for Beginners' (~30 min)","Practice: ip.addr==, tcp.port==, eth.addr== filters","Statistics → Protocol Hierarchy and Conversations"],resources:[{t:"do",f:1,n:"Wireshark — download & install",u:"https://www.wireshark.org/download.html"}]}
+]},
+{label:"Week 2 — IP, ARP, TCP/UDP",steps:[
+{id:"1.4",title:"IP Addressing, Subnetting & ARP",time:"~3h",purpose:"Every ECU has an IP. You'll configure these in AUTOSAR. ARP resolves IP→MAC affecting network startup. DHCP vs static is a key vehicle design decision.",clear:["Read/write IPv4 + subnet masks","Calculate subnet range from IP + mask","Private IP ranges: 10.x, 172.16-31.x, 192.168.x","ARP: how it resolves IP→MAC, what's ARP table","Static IP (vehicle internal) vs DHCP (diagnostic port)"],focus:["NetworkChuck 'Subnetting Mastery' (30 min)","practicalnetworking.net ARP article","Practice: ipconfig/ip addr, arp -a, ping on your machine"],resources:[{t:"watch",f:1,n:"NetworkChuck — Subnetting Mastery",u:"https://www.youtube.com/watch?v=s_Ntt6eTn94"},{t:"read",f:1,n:"practicalnetworking.net — ARP Explained",u:"https://www.practicalnetworking.net/series/arp/address-resolution-protocol/"}]},
+{id:"1.5",title:"TCP vs UDP",time:"~4h",purpose:"DoIP uses TCP (reliable diagnostics). SOME/IP-SD uses UDP multicast (fast broadcasting). Understanding this split is essential for protocol design decisions.",clear:["TCP 3-way handshake: SYN→SYN-ACK→ACK","TCP: ordered delivery, retransmission, flow control","UDP: connectionless, no guarantee, lower overhead","Ports: DoIP=13400, SOME/IP-SD=30490","Socket=IP+port. Multicast=one→many"],focus:["Sunny Classroom 'TCP vs UDP' (10 min)","Wireshark: capture TCP handshake, filter tcp.flags.syn==1","Wireshark: filter 'dns' to see UDP port 53"],resources:[{t:"watch",f:1,n:"Sunny Classroom — TCP vs UDP",u:"https://www.youtube.com/watch?v=uwoD5YsGACg"}]}
+]},
+{label:"Week 3 — Why Automotive Ethernet",steps:[
+{id:"1.6",title:"Why Ethernet Replaced CAN",time:"~3h",purpose:"In interviews and architecture meetings, you must articulate why CAN/LIN are insufficient. This is the foundation for all design decisions.",clear:["3 reasons CAN can't handle modern vehicles","Bandwidth: LIN 20kbps→CAN 1Mbps→100BASE-T1 100Mbps→1000BASE-T1 1Gbps","'Automotive Ethernet' = standard IEEE 802.3 + automotive PHY variants","Weight/cost benefit of single unshielded twisted pair","Which app uses which protocol"],focus:["HMS Whitepaper: comparison tables & architecture diagrams, skip marketing","Accurate Technologies: Physical Layer and Safety comparison sections"],resources:[{t:"read",f:1,n:"HMS — Automotive Ethernet 2025 whitepaper",u:"https://www.hms-networks.com/whitepapers/whitepaper/automotive-ethernet-in-2025-introduction-and-beginner-guide"},{t:"read",f:1,n:"Accurate Tech — Automotive vs Regular Ethernet",u:"https://www.accuratetechnologies.com/blog/post/automotive-ethernet-vs.-regular-ethernet"}]},
+{id:"1.7",title:"Vehicle Network Architecture",time:"~3h",purpose:"See the big picture — how Ethernet fits the E/E architecture. Gives context for WHY protocols exist and WHERE they sit.",clear:["Draw vehicle network: central gateway + domain controllers + CAN/LIN sub-buses","Where Ethernet vs CAN/LIN is used","Domain vs zonal architecture","Gateway role: bridges Ethernet backbone to CAN/LIN","OBD-II connects via DoIP to gateway"],focus:["Vector 'AUTOSAR Learns Ethernet' PDF: Figure 3 (stack diagram)","NXP Training: architecture slides showing switch/PHY placement"],resources:[{t:"watch",f:1,n:"NXP — Automotive Ethernet Training",u:"https://www.nxp.com/design/design-center/training/TIP-AUTOMOTIVE-ETHERNET-ENABLER-OF-FUTURE"},{t:"read",f:1,n:"Vector — AUTOSAR Learns Ethernet (PDF)",u:"https://cdn.vector.com/cms/content/know-how/_technical-articles/IP_AUTOSAR_HanserAutomotive_201311_PressArticle_EN.pdf"}]}
+]},
+{label:"Week 4 — Socket Programming",steps:[
+{id:"1.8",title:"UDP Multicast (Prepares for SOME/IP)",time:"~4h",purpose:"SOME/IP-SD is UDP multicast with a structured header. Building this now makes SOME/IP-SD trivial in Month 3. Also teaches sockets which map to AUTOSAR SoAd.",clear:["Write UDP multicast sender/receiver from scratch","SOME/IP-SD address: 224.224.224.245:30490","See UDP multicast in Wireshark","Socket = IP + port + protocol","Multicast group membership (IGMP)"],focus:["Write Python udp_sender.py + udp_receiver.py","Capture in Wireshark: udp.port==30490","This is EXACTLY how SOME/IP-SD works in a real car"],resources:[{t:"do",f:1,n:"Write Python UDP multicast sender + receiver"}]}
+]}
+]},
+{month:2,title:"Physical & Data Link Layer",color:"#00e09e",weeks:[
+{label:"Week 5-6 — Automotive PHY",steps:[
+{id:"2.1",title:"PHY Variants: 100/1000BASE-T1, 10BASE-T1S",time:"~6h",purpose:"The physical layer is WHERE automotive Ethernet differs most from IT. OEMs select PHY variants by bandwidth, cost, topology. You must know which fits which use case.",clear:["4 PHY variants + IEEE clause numbers","100BASE-T1: 100Mbps, PAM3, 66.66MHz — clause 96","1000BASE-T1: 1Gbps, PAM3, 750MHz — clause 97","10BASE-T1S: 10Mbps, multidrop, PLCA — clause 146/147","PAM3: 3 voltage levels per symbol","Master/slave: one provides timing","10BASE-T1S: bus like CAN, replacing CAN for edge sensors"],focus:["Rohde&Schwarz PDF: comparison table p5 — memorize symbol rates","Udemy: ONLY PHY/MII/MDI sections","IEEE 802.3: don't read full — reference specific clauses only"],resources:[{t:"read",f:1,n:"IEEE/Rohde&Schwarz — Automotive Ethernet PDF",u:"https://standards.ieee.org/wp-content/uploads/import/documents/other/e2e-presentations/2019/S3-2_Dimitrakopolous-R-s.pdf"},{t:"watch",f:0,n:"Udemy — Getting Started with Auto Ethernet (~$15)",u:"https://www.udemy.com/course/getting-started-with-automotive-ethernet-for-beginners/"}]},
+{id:"2.2",title:"MII/RMII/RGMII + MDIO Interfaces",time:"~3h",purpose:"PHY-to-MAC digital interface. Wrong config = link failure. MDIO reads PHY status registers — essential for diagnostics and testing.",clear:["Signal path: Cable→MDI→PHY→MII/RMII/RGMII→MAC→Software","MII: 4-bit 25MHz. RMII: 2-bit 50MHz. RGMII: 4-bit 125MHz","RMII for 100Mbps, RGMII for Gigabit","MDIO: 2-wire serial for PHY registers","PHY registers: link status, speed, errors, master/slave"],focus:["TI DP83TC811R Datasheet: Section 1 (block diagram), Section 7 (MII), Section 8 (Register Map)","Skip electrical spec tables unless doing HW design"],resources:[{t:"read",f:1,n:"TI DP83TC811R-Q1 Datasheet",u:"https://www.ti.com/product/DP83TC811R-Q1"}]},
+{id:"2.3",title:"OPEN Alliance Specs + Cabling",time:"~3h",purpose:"OPEN Alliance defines compliance tests and cabling requirements. Testing engineers use these daily. Developers need cabling constraints for design.",clear:["OPEN Alliance: compliance tests ON TOP of IEEE","Connectors: TE MATEnet, Rosenberger H-MTD, MOLEX Mini50","100BASE-T1: UTP. 1000BASE-T1: may need STP","EMC: CISPR 25, ISO 11452 — cars are noisy"],focus:["opensig.org: skim table of contents and test categories only","Focus on WHAT is tested, not HOW"],resources:[{t:"read",f:1,n:"OPEN Alliance — Specifications page",u:"https://opensig.org/automotive-ethernet-specifications/"}]}
+]},
+{label:"Week 7-8 — Data Link + VLANs + Switches",steps:[
+{id:"2.4",title:"VLANs (802.1Q) + QoS (802.1p)",time:"~4h",purpose:"VLANs isolate ADAS from infotainment traffic. QoS priority ensures safety-critical frames go first. This replaces CAN's arbitration-based prioritization.",clear:["Draw VLAN-tagged frame: 4-byte tag between src MAC and EtherType","TPID(0x8100)+PCP(3bit)+DEI(1bit)+VID(12bit)","PCP 0-7: 7=highest(safety), 0=best-effort","VLANs isolate broadcast domains","Tagged vs untagged switch ports"],focus:["IEEE 802.1Q: Section 9 (VLAN Bridge) + Section 6.9 (Priority) only","YouTube VLAN videos are better for learning than the standard"],resources:[{t:"watch",f:1,n:"YouTube — VLAN Explained"},{t:"read",f:1,n:"IEEE 802.1Q via GET Program",u:"https://standards.ieee.org/products-programs/get-program/"}]},
+{id:"2.5",title:"Automotive Switches + Topologies",time:"~4h",purpose:"Switches are the backbone — every ECU connects through one. Switch behavior is critical for design, debugging, testing. Zonal architecture depends on smart switch placement.",clear:["Managed vs unmanaged switch","Switch ICs: NXP SJA1105, Marvell 88Q5050, Broadcom BCM8953x","Star, daisy-chain, ring topologies","Domain vs zonal architecture","Port mirroring: traffic copy for analysis"],focus:["NXP SJA1105 product brief: features overview","Focus on understanding features, not register details"],resources:[{t:"read",f:1,n:"NXP SJA1105 product brief (nxp.com)"}]}
+]}
+]},
+{month:3,title:"SOME/IP — Most Important Protocol",color:"#8b6cff",weeks:[
+{label:"Week 9-10 — SOME/IP Deep Dive",steps:[
+{id:"3.1",title:"AUTOSAR SOME/IP Protocol Specification",time:"~8h",purpose:"SOME/IP is THE dominant middleware. Deep understanding is the single highest-value skill in automotive Ethernet. Every modern vehicle platform uses it.",clear:["Draw all 16 bytes of SOME/IP header from memory","Service ID+Method ID=Message ID. Client ID+Session ID=Request ID","3 patterns: Request/Response, Fire&Forget, Event Notification","Message Types: 0x00=REQUEST, 0x02=NOTIFICATION, 0x80=RESPONSE","SOME/IP-SD: Offer/Find/Subscribe/SubscribeAck via UDP multicast","Default SD: 224.224.224.245:30490","Signal-based (CAN) vs service-based (SOME/IP) paradigm shift"],focus:["AUTOSAR_PRS_SOMEIPProtocol.pdf Ch4: header, types, return codes — READ VERY CAREFULLY","Ch5 Serialization: understand concept, don't memorize rules","AUTOSAR_PRS_SOMEIPServiceDiscoveryProtocol.pdf Ch4: SD Entries, Offer/Find/Subscribe flow","Skip AUTOSAR config chapters — cover in Month 5"],resources:[{t:"read",f:1,n:"AUTOSAR_PRS_SOMEIPProtocol.pdf (free)",u:"https://www.autosar.org/standards/classic-platform/"},{t:"read",f:1,n:"AUTOSAR_PRS_SOMEIPServiceDiscoveryProtocol.pdf",u:"https://www.autosar.org/standards/classic-platform/"}]},
+{id:"3.2",title:"Udemy SOME/IP Video Courses",time:"~4h",purpose:"Visual explanations make protocol concepts click. Seeing SOME/IP captured in Wireshark is more effective than reading specs alone.",clear:["Visually recognize SOME/IP in Wireshark","Connection between SD multicast and service data","vsomeip JSON config → protocol behavior mapping"],focus:["Udemy 'Automotive Ethernet' by Naga Santhosh: SOME/IP + DoIP sections","Udemy 'Networking for Modern Vehicles': SOME/IP Header + SD sections"],resources:[{t:"watch",f:0,n:"Udemy — Automotive Ethernet (~$15 on sale)",u:"https://www.udemy.com/course/automotive-ethernet/"},{t:"watch",f:0,n:"Udemy — Networking for Modern Vehicles (~$15)",u:"https://www.udemy.com/course/automotive-ethernet-networking-for-modern-vehicles/"}]}
+]},
+{label:"Week 11-12 — vsomeip Hands-On",steps:[
+{id:"3.3",title:"Build & Run vsomeip on Ubuntu",time:"~6h",purpose:"Running vsomeip gives you REAL packets to capture and decode. Proves you understand the protocol. vsomeip is used in production by BMW and others.",clear:["Build vsomeip from source without errors","Run hello_world service + client","Capture SOME/IP in Wireshark, decode every field","Match IDs in Wireshark to JSON config","Understand vsomeip JSON structure"],focus:["GitHub COVESA/vsomeip README: follow build exactly","vsomeip Wiki: Configuration + Routing Manager","Run on loopback first, then two machines"],resources:[{t:"do",f:1,n:"vsomeip on GitHub",u:"https://github.com/COVESA/vsomeip"},{t:"read",f:1,n:"vsomeip Wiki",u:"https://github.com/COVESA/vsomeip/wiki"}]},
+{id:"3.4",title:"vsomeip Notify/Subscribe + SD Capture",time:"~4h",purpose:"Real automotive SOME/IP is mostly event-based. This shows the full SD lifecycle: Offer→Find→Subscribe→SubscribeAck→Notifications.",clear:["Full SD lifecycle in Wireshark","SD (control, multicast) vs data (unicast) distinction","Cross-machine communication with real IPs","Edit JSON config and observe behavior"],focus:["Find notify/subscribe examples in vsomeip/examples/","Filter someip-sd in Wireshark","Edit JSON: change Service/Instance IDs"],resources:[{t:"do",f:1,n:"vsomeip notify/subscribe + Wireshark"}]}
+]}
+]},
+{month:4,title:"DoIP + AVB/TSN + The Book",color:"#ff8c38",weeks:[
+{label:"Week 13-14 — DoIP",steps:[
+{id:"4.1",title:"DoIP Protocol (ISO 13400 via AUTOSAR)",time:"~6h",purpose:"Every Ethernet vehicle has DoIP. Flashing 500MB ECU: CAN=hours, DoIP=minutes. Mandatory for diagnostics/testing/integration.",clear:["Architecture: Tester↔Edge Node(OBD)↔Gateway↔ECUs","Sequence: Vehicle ID Req(UDP)→Resp→TCP:13400→Routing Activation→UDS","DoIP header: ProtoVer(1B)+Inverse(1B)+PayloadType(2B)+Length(4B)=8B","Payload types: 0x0001=VehicleIDReq, 0x0005=RoutingAct, 0x8001=DiagMsg","DoIP carries UDS inside — same services as CAN diagnostics","Why TCP: reliable delivery for flash programming"],focus:["AUTOSAR_SWS_DiagnosticOverIP.pdf Ch7: connection flow diagrams — your roadmap","python-doipclient 'Automotive Ethernet Primer': read entirely","Skip buying ISO 13400 — AUTOSAR SWS + python docs suffice"],resources:[{t:"read",f:1,n:"AUTOSAR_SWS_DiagnosticOverIP.pdf",u:"https://www.autosar.org/standards/classic-platform/"},{t:"read",f:1,n:"python-doipclient docs — AE Primer",u:"https://python-doipclient.readthedocs.io/en/stable/automotive_ethernet.html"}]},
+{id:"4.2",title:"python-doipclient Hands-On",time:"~3h",purpose:"Study source code for practical implementation details specs miss. If you get ECU access, this tool diagnoses it directly from Python.",clear:["Install without errors","API: DoIPClient(ip,addr)→send_diagnostic(uds)→response","DoIP wraps UDS service IDs","Read source for TCP connection management"],focus:["pip install doipclient, read GitHub source","Understand DoIPClient class and connection state machine"],resources:[{t:"do",f:1,n:"python-doipclient GitHub",u:"https://github.com/jacobschaer/python-doipclient"}]}
+]},
+{label:"Week 15-16 — AVB/TSN + Book",steps:[
+{id:"4.3",title:"AVB/TSN — Time Sync & Deterministic",time:"~5h",purpose:"Standard Ethernet = best effort. ADAS cameras need bounded latency + microsecond sync. AVB/TSN adds these guarantees for safety-related real-time applications.",clear:["AVB=older, TSN=newer superset","gPTP (802.1AS): clock sync sub-microsecond — FOUNDATION","Credit-Based Shaper (802.1Qav): bandwidth guarantee","Time-Aware Shaper (802.1Qbv): fixed time windows — strictest QoS","IEEE 1722 (AVTP): audio/video with timestamps","P802.1DG: automotive TSN profile (in development)"],focus:["IEEE 802.1DG page: read linked PRESENTATIONS not draft standard","Avnu Alliance 'Intro to AVB/TSN' whitepaper","Skip full 802.1AS/802.1Qbv standards — use the book instead"],resources:[{t:"read",f:1,n:"IEEE 802.1DG — Automotive TSN Profile",u:"https://1.ieee802.org/tsn/802-1dg/"},{t:"read",f:1,n:"Avnu Alliance — AVB/TSN Whitepapers",u:"https://avnu.org/"}]},
+{id:"4.4",title:"The Definitive Guide (Book)",time:"Ongoing",purpose:"THE single most comprehensive reference. Explains WHY and HOW behind design decisions. Your career-long reference.",clear:["Cross-reference Months 1-4 — fill gaps","Understand topics specs don't explain well"],focus:["Read order: PHY→TCP/IP→SOME/IP→DoIP→AVB/TSN (strongest chapters)","Skip FlexRay/MOST comparison chapters"],resources:[{t:"read",f:0,n:"Automotive Ethernet — Definitive Guide 2nd Ed (~$80)",u:"https://intrepidcs.com/products/automotive-ethernet-the-definitive-guide-2nd-edition-2022/"}]}
+]}
+]},
+{month:5,title:"AUTOSAR Ethernet Stack",color:"#ffc94d",weeks:[
+{label:"Week 17-18 — BSW Stack Bottom-Up",steps:[
+{id:"5.1",title:"AUTOSAR Ethernet BSW Modules",time:"~10h",purpose:"The BSW stack is how all protocols become configurable software modules. Difference between 'I know the protocol' and 'I can configure/debug it in a real ECU.'",clear:["Draw stack: Eth→EthTrcv→EthSwt→EthIf→TcpIp→SoAd→PduR→COM/DoIP/SOME/IP","What each module does in ONE sentence","SOME/IP flow: App→COM→PduR→SoAd→TcpIp→EthIf→Eth→Wire","DoIP flow: Tester→Wire→...→SoAd→DoIP→Dcm→App","EthIf = abstraction (like CanIf)","SoAd = bridges sockets to PDUs"],focus:["SWS_EthernetDriver.pdf: Ch7 + Figure 7.1. Skim API. Skip params.","SWS_EthernetInterface.pdf: Ch7 + Tx/Rx sequence diagrams","SWS_TcpIp.pdf: overview + diagram only","SWS_SocketAdaptor.pdf: Ch7 VERY carefully — connections, routes, routing groups","ETAS wiki: read BEFORE specs — simpler language","AUTOSAR Academy: 2-3 page summaries per module"],resources:[{t:"read",f:1,n:"AUTOSAR SWS — Eth, EthIf, TcpIp, SoAd PDFs",u:"https://www.autosar.org/standards/classic-platform/"},{t:"read",f:1,n:"ETAS RTA Hotline — Ethernet Stack Learning",u:"https://rtahotline.etas.com/confluence/pages/viewpage.action?pageId=147783970"},{t:"read",f:1,n:"AUTOSAR Academy — Stack articles",u:"https://autosaracademy.com/com-stack/"}]}
+]},
+{label:"Week 19-20 — SoAd + NM",steps:[
+{id:"5.2",title:"SoAd — Socket-PDU Mapping",time:"~5h",purpose:"SoAd is where most engineers get stuck. AUTOSAR was built for CAN (static PDU). Ethernet uses sockets (dynamic). SoAd bridges this. Without it, you can't configure Ethernet communication.",clear:["One sentence: 'SoAd maps PDU IDs to sockets (IP:port)'","3 elements: Socket Connection, Socket Route, PDU Route","Routing Groups: enable/disable at runtime (for SOME/IP SD)","Trace: Socket→SoAd→PduR→COM→RTE→SWC","Why AUTOSAR-specific — Adaptive uses sockets directly"],focus:["SWS_SocketAdaptor.pdf Ch7: re-read if needed","ETAS 'Configuring Ethernet Stack using ISOLAR-AB': step-by-step with screenshots"],resources:[{t:"read",f:1,n:"AUTOSAR_SWS_SocketAdaptor.pdf Ch7",u:"https://www.autosar.org/standards/classic-platform/"},{t:"read",f:1,n:"ETAS — Configuring Stack with ISOLAR-AB",u:"https://rtahotline.etas.com/confluence/display/RH/Configuring+the+Ethernet+Stack+using+ISOLAR-AB"}]},
+{id:"5.3",title:"UdpNm + EthSM",time:"~3h",purpose:"Network Management controls ECU sleep/wake — critical for power. Without NM, ECUs don't power down → battery drain.",clear:["UdpNm: NM-PDUs over UDP to keep network awake","NM state: Bus Sleep→Prepare→Normal→Repeat","Partial Networking: some ECUs sleep, others stay awake","EthSM: Ethernet comm state transitions"],focus:["SWS_UDPNetworkManagement.pdf Ch7: state machine + NM-PDU","Skip timing tables on first read"],resources:[{t:"read",f:1,n:"AUTOSAR_SWS_UDPNetworkManagement.pdf",u:"https://www.autosar.org/standards/classic-platform/"}]}
+]}
+]},
+{month:6,title:"Advanced + Capstone Project",color:"#ff5c7a",weeks:[
+{label:"Week 21-22 — Adaptive + Security + XCP",steps:[
+{id:"6.1",title:"Adaptive AUTOSAR & ara::com",time:"~4h",purpose:"Adaptive runs on high-performance ECUs (ADAS, central compute). Industry is moving toward it. Understanding it future-proofs your skills.",clear:["Classic=static/RTOS/C vs Adaptive=dynamic/Linux-QNX/C++","ara::com: SOME/IP underneath with C++ proxy/skeleton","Adaptive: no SoAd/PduR — direct sockets on POSIX","Classic=body/powertrain vs Adaptive=ADAS/compute"],focus:["AUTOSAR_AP_EXP_PlatformDesign.pdf: ara::com section","Architecture comparison diagrams: most useful pages"],resources:[{t:"read",f:1,n:"AUTOSAR Adaptive Platform specs",u:"https://www.autosar.org/standards/adaptive-platform/"}]},
+{id:"6.2",title:"Security: SecOC + MACsec",time:"~3h",purpose:"Automotive Ethernet opens new attack surfaces. Security is now UN R155 legal requirement for type approval.",clear:["MACsec (802.1AE): L2 encryption hop-by-hop","SecOC: Message Auth Code on PDUs — prevents spoofing","TLS/DTLS: encrypts TCP/UDP sessions","Threat: OBD attacker→entire backbone access"],focus:["AUTOSAR_SWS_SecureOnboardCommunication.pdf: overview + architecture"],resources:[{t:"read",f:1,n:"AUTOSAR_SWS_SecOC.pdf",u:"https://www.autosar.org/standards/classic-platform/"}]},
+{id:"6.3",title:"XCP over Ethernet",time:"~2h",purpose:"Real-time ECU measurement and calibration. Over Ethernet: orders of magnitude faster than CAN — thousands of signals at high frequency.",clear:["XCP: measurement (read memory) + calibration (write params) without recompiling","Variants: XCP on CAN, Ethernet (UDP), FlexRay","CAN ~50 signals vs Ethernet thousands","Tools: CANape, INCA, MDA"],focus:["ASAM XCP: Part 1 (Overview) + Part 5 (Ethernet). Skip Parts 2-4."],resources:[{t:"read",f:1,n:"ASAM XCP Spec (free with registration)",u:"https://www.asam.net/standards/detail/mcd-1-xcp/"}]}
+]},
+{label:"Week 23-24 — Capstone + Review",steps:[
+{id:"6.4",title:"Capstone: 2-ECU SOME/IP Network",time:"~8h",purpose:"Integrates 6 months into one working system. Proves you can design, configure, deploy, analyze. Put on resume. Show Wireshark captures in interviews.",clear:["Design SOME/IP service from scratch","Configure vsomeip JSON for service + client","SD verified in Wireshark: Offer/Find/Subscribe","Decode Request/Response + Events","Explain every byte in a SOME/IP packet"],focus:["Build Vehicle Speed Service (0x1234) with method + event","Full Wireshark analysis of SD + data flow","Optional: connect via 100BASE-T1 media converter"],resources:[{t:"do",f:1,n:"2 Ubuntu machines + vsomeip + Wireshark"}]},
+{id:"6.5",title:"Self-Assessment (15 Questions)",time:"~2h",purpose:"Reveals gaps. These mirror automotive Ethernet job interview questions.",clear:["Answer all 15 questions without looking up","Any gaps → go back to that specific step"],focus:["Difference 100BASE-T1 vs TX? PAM3? MII/RMII/RGMII?","SOME/IP header 16 bytes? SD flow? DoIP sequence?","AUTOSAR stack? SoAd? Classic vs Adaptive?"],resources:[]}
+]}
+]}
+];
+
+const ALL=R.flatMap(m=>m.weeks.flatMap(w=>w.steps));
+const IDS=ALL.map(s=>s.id);
+let P=load()||{};
+IDS.forEach(id=>{if(!P[id])P[id]={done:false,start:"",end:"",notes:""}});
+if(!P._start)P._start="";
+
+let activeMonth=1;
+let openStep=null;
+
+function render(){
+  const total=IDS.length;
+  const completed=IDS.filter(id=>P[id]?.done).length;
+  const pct=Math.round(completed/total*100);
+  const mStats=R.map(m=>{const ids=m.weeks.flatMap(w=>w.steps.map(s=>s.id));const d=ids.filter(id=>P[id]?.done).length;return{...m,d,tt:ids.length,p:Math.round(d/ids.length*100)}});
+
+  document.getElementById('hdrSub').textContent=`${completed}/${total} steps • ${pct}% complete`+(P._start?` • Day ${Math.floor((Date.now()-new Date(P._start).getTime())/864e5)}`:'');
+
+  // Tabs
+  document.getElementById('tabs').innerHTML=R.map(m=>{
+    const ms=mStats[m.month-1];
+    return `<button class="tab${activeMonth===m.month?' on':''}" onclick="setMonth(${m.month})">M${m.month}${ms.p===100?' ✓':''}<span class="pct">${ms.p}%</span></button>`;
+  }).join('');
+
+  // Dashboard
+  document.getElementById('dashContainer').innerHTML=`
+  <div class="dash">
+    <div class="dash-overall">
+      <div class="dash-stats"><span>Overall Progress</span><span><strong>${pct}%</strong> (${completed}/${total})</span></div>
+      <div class="dash-bar-outer"><div class="dash-bar-inner" style="width:${pct}%"></div></div>
+      ${P._start?`<div style="font-family:monospace;font-size:10px;color:var(--td);margin-top:4px">Started: ${P._start}</div>`:''}
+    </div>
+    <div class="dash-months">
+      ${mStats.map(m=>`<div class="dm${m.p===100?' complete':''}" onclick="setMonth(${m.month})">
+        <div class="dm-label" style="color:${m.color}">Month ${m.month}</div>
+        <div class="dm-pct">${m.p}%</div>
+        <div class="dm-count">${m.d}/${m.tt}</div>
+        <div class="dm-bar"><div style="width:${m.p}%;background:${m.color}"></div></div>
+      </div>`).join('')}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap">
+      <div class="export-row">
+        <button class="export-btn" onclick="saveBookmark()" style="background:rgba(0,224,158,0.1);border-color:rgba(0,224,158,0.3);color:var(--g);font-weight:600">⭐ Save Bookmark Now</button>
+        <button class="export-btn" onclick="exportData()">Export JSON</button>
+        <button class="export-btn" onclick="importData()">Import JSON</button>
+      </div>
+      <button class="reset-btn" onclick="resetAll()">Reset All</button>
+    </div>
+    <div id="bookmarkMsg" style="font-family:monospace;font-size:10px;color:var(--td);margin-top:8px;padding:8px 10px;background:var(--s2);border-radius:4px;display:none"></div>
+  </div>`;
+
+  // Content
+  const month=R.find(m=>m.month===activeMonth);
+  if(!month)return;
+  let html=`<div class="month-wrap">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <span style="font-family:monospace;font-size:10px;font-weight:700;padding:3px 10px;border-radius:4px;background:${month.color}18;color:${month.color};text-transform:uppercase;letter-spacing:1px">Month ${month.month}</span>
+      <span style="font-family:monospace;font-size:clamp(14px,2vw,18px);font-weight:700;color:var(--w)">${month.title}</span>
+    </div>`;
+
+  month.weeks.forEach(week=>{
+    html+=`<div class="week-label"><span class="dot" style="background:${month.color}"></span>${week.label}</div>`;
+    week.steps.forEach(step=>{
+      const sp=P[step.id]||{};
+      const isOpen=openStep===step.id;
+      const days=sp.start&&sp.end?Math.max(1,Math.ceil((new Date(sp.end)-new Date(sp.start))/864e5)):0;
+      html+=`<div class="step${sp.done?' done':''}${isOpen?' open':''}">
+        <div class="step-head" onclick="toggleStep('${step.id}')">
+          <button class="step-cb${sp.done?' checked':''}" onclick="event.stopPropagation();toggleDone('${step.id}')">${sp.done?'✓':''}</button>
+          <span class="step-id">${step.id}</span>
+          <span class="step-name${sp.done?' strike':''}">${step.title}</span>
+          <span class="step-time">${step.time}</span>
+          <span class="step-chev">▶</span>
+        </div>
+        <div class="step-body">
+          <div class="date-row">
+            <label>Started: <input type="date" value="${sp.start||''}" onchange="updateField('${step.id}','start',this.value)"></label>
+            <label>Completed: <input type="date" value="${sp.end||''}" onchange="updateField('${step.id}','end',this.value)"></label>
+            ${days?`<span class="days-badge">${days} day${days>1?'s':''}</span>`:''}
+          </div>
+          <div class="mbox mbox-purpose"><span class="mbox-label">🎯 Purpose</span>${step.purpose}</div>
+          <div class="mbox mbox-clear"><span class="mbox-label">✅ Must Be Clear</span><ul>${step.clear.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+          ${step.focus?.length?`<div class="mbox mbox-focus"><span class="mbox-label">📖 Document Focus</span><ul>${step.focus.map(f=>`<li>${f}</li>`).join('')}</ul></div>`:''}
+          ${step.resources?.length?`<div style="margin:8px 0"><span style="font-family:monospace;font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--td)">Resources</span>
+          ${step.resources.map(r=>`<div class="res">
+            <span class="res-tag rt-${r.t}">${r.t}</span>
+            <span class="res-tag ${r.f?'rt-free':'rt-paid'}">${r.f?'free':'paid'}</span>
+            ${r.u?`<a href="${r.u}" target="_blank" class="res-name" style="color:var(--bl)">${r.n}</a>`:`<span class="res-name">${r.n}</span>`}
+          </div>`).join('')}</div>`:''}
+          <span class="notes-label">Your Notes</span>
+          <textarea class="notes-area" placeholder="Key insights, questions, takeaways..." onchange="updateField('${step.id}','notes',this.value)">${sp.notes||''}</textarea>
+        </div>
+      </div>`;
+    });
+  });
+  html+=`</div>`;
+  document.getElementById('content').innerHTML=html;
+}
+
+window.setMonth=function(m){activeMonth=m;openStep=null;render();window.scrollTo(0,0)};
+window.toggleStep=function(id){openStep=openStep===id?null:id;render()};
+window.toggleDone=function(id){
+  const was=P[id]?.done;
+  P[id].done=!was;
+  if(!was){if(!P[id].start)P[id].start=new Date().toISOString().split('T')[0];P[id].end=new Date().toISOString().split('T')[0]}
+  else{P[id].end=''}
+  if(!P._start)P._start=new Date().toISOString().split('T')[0];
+  save(P);render();
+};
+window.updateField=function(id,f,v){P[id][f]=v;save(P);render()};
+window.resetAll=function(){if(confirm('Reset ALL progress? Cannot be undone.')){P={};IDS.forEach(id=>{P[id]={done:false,start:'',end:'',notes:''}});P._start='';save(P);render()}};
+window.exportData=function(){
+  const blob=new Blob([JSON.stringify(P,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ae-tracker-backup-'+new Date().toISOString().split('T')[0]+'.json';a.click();
+};
+window.importData=function(){
+  const input=document.createElement('input');input.type='file';input.accept='.json';
+  input.onchange=function(e){
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=function(ev){
+      try{const d=JSON.parse(ev.target.result);P={...P,...d};save(P);render();alert('Progress imported!')}
+      catch(err){alert('Invalid file')}
+    };reader.readAsText(file);
+  };input.click();
+};
+
+window.saveBookmark=function(){
+  saveToHash(P);
+  var msg=document.getElementById('bookmarkMsg');
+  if(msg){
+    msg.style.display='block';
+    msg.innerHTML='✅ <strong style="color:var(--g)">URL updated!</strong> Now bookmark this page:<br>'+
+      '📱 <strong>Android Chrome:</strong> Tap ⋮ menu → ⭐ Bookmark<br>'+
+      '💻 <strong>Desktop:</strong> Press Ctrl+D to bookmark<br>'+
+      '🔒 Bookmark survives browser data clearing.';
+  }
+};
+
+// PWA install
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;document.getElementById('installBanner').classList.add('show')});
+document.getElementById('installBtn').addEventListener('click',function(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(function(){deferredPrompt=null;document.getElementById('installBanner').classList.remove('show')})}});
+
+render();
+
+// Register service worker for offline PWA
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+
+} catch(err) {
+  document.body.innerHTML = '<div style="padding:40px;font-family:monospace;color:#ff5c7a;background:#050a12;min-height:100vh"><h2 style="color:#e8f0fa;margin-bottom:16px">Error Loading Tracker</h2><p style="margin-bottom:12px">Error: '+err.message+'</p><p style="color:#5d7494;font-size:12px">If you see this, please report the error.</p><pre style="background:#0c1322;padding:12px;border-radius:6px;margin-top:16px;font-size:11px;overflow:auto;color:#b8c9de">'+err.stack+'</pre></div>';
+}
+</script>
+</body>
+</html>

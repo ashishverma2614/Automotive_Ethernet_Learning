@@ -1,0 +1,18 @@
+{
+  "name": "Automotive Ethernet Tracker",
+  "short_name": "AE Tracker",
+  "description": "6-Month Automotive Ethernet Learning Roadmap with Progress Tracking",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050a12",
+  "theme_color": "#050a12",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23050a12'/><text x='50' y='55' text-anchor='middle' dominant-baseline='middle' font-size='50'>⚡</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
